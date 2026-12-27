@@ -438,3 +438,15 @@ dialog summary { cursor: pointer; font-weight: 700; }
 #choices button:hover { border-color: var(--sky); }
 #choices button:focus-visible { outline-offset: 1px; }
 @media(max-width: 600px) { .stack-diagram small { flex-basis: 100%; } }
+
+#start-practice {
+	grid-column: 1;
+	grid-row: 3;
+	justify-self: start;
+	align-self: start;
+	position: relative;
+	z-index: 2;
+}
+@media (max-width: 1000px) {
+	#start-practice { grid-row: auto; order: 3; justify-self: center; }
+}

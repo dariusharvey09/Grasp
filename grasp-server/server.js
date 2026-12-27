@@ -4,19 +4,18 @@ import express from 'express';
 import { courses } from './courses.js';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
-import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { callModel } from './llm.js';
 
 const {
-	SUPABASE_URL, SUPABASE_ANON_KEY, GROQ_API_KEY, GROQ_MODEL, GROQ_ANALYST_MODEL,
+	GROQ_API_KEY, GROQ_MODEL, GROQ_ANALYST_MODEL,
 	ALLOWED_ORIGIN = 'http://127.0.0.1:5500',
 	PORT = 3000,
 	DAILY_CAP = '500',
 } = process.env;
 
 // Stop immediately if the setup is incomplete, instead of failing later.
-for (const [name, value] of Object.entries({ SUPABASE_URL, SUPABASE_ANON_KEY, GROQ_API_KEY, GROQ_MODEL })) {
+for (const [name, value] of Object.entries({ GROQ_API_KEY, GROQ_MODEL })) {
 	if (!value || value.startsWith('PASTE')) {
 		console.error(`Missing ${name} in .env`);
 		process.exit(1);
@@ -34,7 +33,7 @@ const app = express();
 app.disable('x-powered-by');
 // Serve only the public app files from the sibling Grasp folder.
 const webRoot = fileURLToPath(new URL('../Grasp/', import.meta.url));
-for (const file of ['index.html', 'styles.css', 'app.js', 'orb.js', 'site.js', 'tutor.js', 'voice.js', 'sample.js']) {
+for (const file of ['index.html', 'styles.css', 'orb.js', 'site.js', 'tutor.js', 'voice.js', 'sample.js']) {
 	app.get('/' + file, (req, res) => res.sendFile(file, { root: webRoot }));
 }
 app.get('/', (req, res) => res.sendFile('index.html', { root: webRoot }));
@@ -102,29 +101,11 @@ function underDailyCap() {
 	return capUsed++ < Number(DAILY_CAP);
 }
 
-// ---------- Auth: every tutor route requires a logged-in user ----------
-
-async function requireUser(req, res, next) {
-	const token = (req.headers.authorization || '').replace(/^Bearer /, '');
-	if (!token) return res.status(401).json({ error: 'Please log in.' });
-
-	// A Supabase client that acts AS this user, so row-level security still applies.
-	const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-		global: { headers: { Authorization: `Bearer ${token}` } },
-		auth: { persistSession: false },
-	});
-	const { data, error } = await db.auth.getUser(token);
-	if (error || !data.user) return res.status(401).json({ error: 'Please log in again.' });
-
-	req.user = data.user;
-	req.db = db;
-	next();
-}
-
-const perUserLimit = rateLimit({
+// Render forwards the originating IP through its reverse proxy.
+if (process.env.RENDER === 'true') app.set('trust proxy', 1);
+const guestLimit = rateLimit({
 	windowMs: 10 * 60 * 1000,
-	limit: 50, // requests per user per 10 minutes
-	keyGenerator: (req) => req.user.id,
+	limit: 50, // requests per IP per 10 minutes
 	message: { error: 'Slow down a little and try again soon.' },
 });
 
@@ -159,7 +140,7 @@ function requireCourse(req, res, next) {
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 // One beginner reply. Body: { topic, messages: [{ role, content }, ...] }
-app.post('/api/chat', requireUser, perUserLimit, requireCourse, async (req, res) => {
+app.post('/api/chat', guestLimit, requireCourse, async (req, res) => {
 	const { topic, messages = [] } = req.body ?? {};
 	const cleanTopic = clean(topic, 80);
 	if (!cleanTopic) return res.status(400).json({ error: 'Pick a topic first.' });
@@ -169,11 +150,7 @@ app.post('/api/chat', requireUser, perUserLimit, requireCourse, async (req, res)
 	if (studentTurns >= MAX_STUDENT_TURNS) return res.json({ reply: null, sessionFull: true });
 	if (!underDailyCap()) return res.status(429).json({ error: 'Grasp is busy today. Try again tomorrow.' });
 
-	// The display name comes from the database (not from the browser), read as this user.
-	const { data: profile } = await req.db.from('profiles').select('display_name').eq('id', req.user.id).single();
-	const name = clean(profile?.display_name, 30) || 'friend';
-
-	const system = beginnerPrompt.replaceAll('{{name}}', name).replaceAll('{{topic}}', cleanTopic) + '\n\n' + req.scope;
+	const system = beginnerPrompt.replaceAll('{{name}}', 'friend').replaceAll('{{topic}}', cleanTopic) + '\n\n' + req.scope;
 	const history = messages.length ? messages : [{ role: 'user', content: 'Begin.' }];
 
 	try {
@@ -188,7 +165,7 @@ app.post('/api/chat', requireUser, perUserLimit, requireCourse, async (req, res)
 });
 
 // End of session. Body: { topic, messages }. Returns { summary, gaps, strengths }.
-app.post('/api/end', requireUser, perUserLimit, requireCourse, async (req, res) => {
+app.post('/api/end', guestLimit, requireCourse, async (req, res) => {
 	const { topic, messages = [] } = req.body ?? {};
 	if (!validMessages(messages)) return res.status(400).json({ error: 'That session is too long or malformed.' });
 

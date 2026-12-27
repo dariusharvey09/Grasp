@@ -21,9 +21,9 @@ The student could trace water from the roots to the leaves. The question exposed
 1. **Choose a topic.** The exam board, qualification level and subject give Grasp context for the conversation.
 2. **Explain it aloud or in writing.** Students can dictate an answer, edit the transcript before sending and hear questions read aloud in supported browsers.
 3. **Follow the questions.** Grasp draws on earlier answers to ask for a missing step, a concrete example or a prediction.
-4. **Review and retry.** A recap highlights strengths and gaps. Students can explain the same topic again or return to saved summaries and gaps in their session history.
+4. **Review and retry.** A recap highlights strengths and gaps. Students can explain the same topic again while the feedback is fresh.
 
-The **Try a demo** option offers a short, scripted exercise about how an Undo stack works. It’s available without an account. Signed-in sessions use live AI responses.
+**Start a session** opens the course picker and a live AI conversation without an account. Feedback is available until you leave the session or refresh. **Try a demo** offers a separate scripted exercise about Undo.
 
 ## How it works
 
@@ -34,9 +34,9 @@ Grasp uses two AI roles with different jobs.
 | [Beginner](grasp-server/prompts/beginner.txt) | Asks a short follow-up while leaving the reasoning to the student. | GPT-OSS 20B |
 | [Analyst](grasp-server/prompts/analyst.txt) | Reviews the transcript and returns a structured summary, gaps and strengths. | GPT-OSS 120B |
 
-The [Node.js and Express server](grasp-server/server.js) verifies Supabase sessions, validates course choices and sends requests to Groq. If a model reaches its rate limit, the [model client](grasp-server/llm.js) tries the other configured model and gives the first one time to recover.
+The [Node.js and Express server](grasp-server/server.js) validates course choices, limits requests per IP and sends requests to Groq. If a model reaches its rate limit, the [model client](grasp-server/llm.js) tries the other configured model and gives the first one time to recover.
 
-The [browser app](Grasp/) uses HTML, CSS and vanilla JavaScript. The Web Speech API handles dictation and read-aloud. A [Canvas particle sphere](Grasp/orb.js) changes motion as Grasp listens, thinks and speaks. Supabase Auth and PostgreSQL support accounts and session history.
+The [browser app](Grasp/) uses HTML, CSS and vanilla JavaScript. The Web Speech API handles dictation and read-aloud. A [Canvas particle sphere](Grasp/orb.js) changes motion as Grasp listens, thinks and speaks.
 
 ## Course coverage and limitations
 
@@ -51,7 +51,6 @@ Course choices guide the AI’s questions. Grasp can still suggest material beyo
 
 - Node.js 22 and npm
 - A Groq API key
-- A Supabase project with email authentication and the database tables below
 
 ### Local development
 
@@ -61,17 +60,7 @@ cd Grasp/grasp-server
 npm ci
 ```
 
-Copy [`.env.example`](grasp-server/.env.example) to `.env` in the server directory. Set `GROQ_API_KEY`, `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The browser client in [app.js](Grasp/app.js) needs the same Supabase project URL and its publishable key. The Groq key belongs exclusively on the server.
-
-The database is provisioned separately. The current client expects these tables.
-
-| Table | Columns used by Grasp |
-| --- | --- |
-| `profiles` | `id`, `display_name` |
-| `sessions` | `id`, `user_id`, `topic`, `summary`, `started_at` |
-| `gaps` | `session_id`, `user_id`, `concept`, `note` |
-
-A signup trigger creates the profile for each authenticated user. Session IDs and timestamps need database defaults. The `gaps.session_id` foreign key references `sessions.id`. Row-level security policies must restrict records to their owner.
+Copy [`.env.example`](grasp-server/.env.example) to `.env` in the server directory. Set `GROQ_API_KEY` on the server.
 
 ```sh
 npm start

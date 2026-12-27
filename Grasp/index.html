@@ -23,7 +23,6 @@
 		<span class="wordmark">Grasp</span>
 		<nav class="pill" aria-label="Main" data-reveal>
 			<button id="sample">Try a demo</button>
-			<a id="account-link" href="#auth-panel">Sign in</a>
 		</nav>
 	</header>
 
@@ -44,41 +43,9 @@
 					
 				</div>
 
-				<div class="panel" id="auth-panel" data-reveal>
-					<section id="logged-out">
-						<h2>Start explaining</h2>
-						<div class="field">
-							<label for="display-name">What should we call you?</label>
-							<input id="display-name" type="text" autocomplete="nickname" />
-						</div>
-						<div class="field">
-							<label for="email">Email</label>
-							<input id="email" type="email" autocomplete="email" />
-						</div>
-						<div class="field">
-							<label for="password">Password</label>
-							<input id="password" type="password" autocomplete="current-password" aria-describedby="pw-hint" />
-							<small id="pw-hint">At least 8 characters.</small>
-						</div>
-						<div class="actions">
-							<button id="signup-btn" class="btn btn-primary" type="button">Create account</button>
-							<button id="login-btn" class="btn btn-quiet" type="button">Log in</button>
-						</div>
-					</section>
-
-					<section id="logged-in" hidden>
-						<h2 id="welcome"></h2>
-						<div class="actions">
-							<button id="logout-btn" class="btn btn-quiet" type="button">Log out</button>
-						</div>
-						<a class="btn btn-primary" href="#tutor">Start a session</a><button id="history-btn" class="btn btn-quiet">History</button>
-					</section>
-
-					<p id="message" role="status" aria-live="polite"></p>
-				</div>
+				<button id="start-practice" class="btn btn-primary" data-reveal>Start a session</button>
 			</div>
 		</section>
-		<dialog id="history"><form method="dialog"><button class="btn btn-quiet">Close</button></form><h2>Session history</h2><div id="past"></div></dialog>
 		<section class="tutor" id="tutor" hidden>
 			<div class="session">
 				<div id="course-deck" class="course-deck">
@@ -151,8 +118,6 @@
 			</div>
 		</section>
 	</main>
-
-	<script type="module" src="app.js"></script>
 	<script type="module" src="site.js"></script>
 	<script type="module" src="tutor.js"></script>
 </body>

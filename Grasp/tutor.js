@@ -1,6 +1,5 @@
 import { stopVoice, speak } from './voice.js';
 import { sample, review } from './sample.js';
-import { supabase, saveSession } from './app.js';
 
 const SERVER_URL = location.port === '5500' ? 'http://localhost:3000' : '';
 const $ = (id) => document.getElementById(id);
@@ -93,7 +92,7 @@ fields.forEach((id, index) => {
 });
 document.querySelectorAll('[data-back]').forEach(button => button.addEventListener('click', () => go(step - 1)));
 loadCourses();
-let owner;
+
 let generation = 0;
 let demo = false;
 const stage = document.querySelector('.stage');
@@ -177,16 +176,24 @@ function startDemo() {
 	}
 	ask();
 }
+$('start-practice').onclick = () => {
+	if (!demo && !$('chat').hidden) {
+		$('chat').scrollIntoView({ block: 'center' });
+		return;
+	}
+	finish();
+};
 $('sample').onclick = startDemo;
 $('retry').onclick = () => getReply();
 $('exit').onclick = () => {
-	if (!demo && messages.length > 1 && !confirm('Leave without saving this explanation?')) return;
+	if (!demo && messages.length > 1 && !confirm('Leave this session and discard your explanation?')) return;
 	finish();
 };
 function finish() {
 	resetSession();
-	$('tutor').hidden = !owner;
-	(owner ? deck : $('auth-panel')).scrollIntoView({ block: 'center' });
+	$('tutor').hidden = false;
+	$('board').focus({ preventScroll: true });
+	deck.scrollIntoView({ block: 'center' });
 }
 $('again').onclick = () => {
 	if (demo) return startDemo();
@@ -214,14 +221,10 @@ function el(tag, text, className) {
 }
 
 async function api(path, body) {
-	const { data: { session } } = await supabase.auth.getSession();
-	if (!session) throw new Error('Please log in again.');
-
 	const res = await fetch(`${SERVER_URL}${path}`, {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/json',
-			Authorization: `Bearer ${session.access_token}`,
 		},
 		body: JSON.stringify({ ...body, course: course() }),
 	});
@@ -316,14 +319,6 @@ async function endSession() {
 		$('chat').hidden = true;
 		showResults(result);
 		setOrb('idle');
-		try {
-			await saveSession(topic, result.summary, result.gaps, owner);
-			if (run !== generation) return;
-			setStatus('Saved to your history.');
-		} catch (err) {
-			if (run !== generation) return;
-			setStatus(`Could not save to your history: ${err.message}`);
-		}
 	} catch (err) {
 		if (run !== generation) return;
 		setStatus(err.message);
@@ -386,11 +381,4 @@ $('reply').addEventListener('keydown', (event) => {
 		event.preventDefault();
 		$('reply-form').requestSubmit();
 	}
-});
-
-supabase.auth.onAuthStateChange((event, session) => {
-	const next = session?.user.id;
-	if (owner !== next) resetSession();
-	owner = next;
-	$('tutor').hidden = !session && !demo;
 });

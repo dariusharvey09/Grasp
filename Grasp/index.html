@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<meta name="theme-color" content="#0593C6" />
+	<title>Grasp: find what you missed</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap" rel="stylesheet" />
+	<link rel="stylesheet" href="styles.css" />
+	<script>
+		// Hides reveal targets until the entrance runs. The timeout is a failsafe
+		// so content can never stay hidden if the script fails to load.
+		document.documentElement.classList.add('js');
+		setTimeout(() => document.documentElement.classList.remove('js'), 3000);
+	</script>
+</head>
+<body>
+	<a class="skip" href="#main">Skip to content</a>
+
+	<header class="top">
+		<span class="wordmark">Grasp</span>
+		<nav class="pill" aria-label="Main" data-reveal>
+			<button id="sample">Try a demo</button>
+			<a id="account-link" href="#auth-panel">Sign in</a>
+		</nav>
+	</header>
+
+	<main id="main">
+		<section class="hero">
+			<h1>
+				<span class="h1-line" data-reveal>Say it out loud.</span>
+				<span class="h1-line" data-reveal>Find what you missed.</span>
+			</h1>
+			<p class="lede" data-reveal>Teach Grasp a topic by voice or text. It asks a few questions, then shows you where your explanation could be clearer.</p>
+
+			<div class="row">
+				<div class="stage-wrap" id="preview" data-reveal>
+					<div class="stage">
+						<canvas id="orb" aria-hidden="true"></canvas>
+					</div>
+					<p class="orb-state" id="orb-state" aria-live="polite">Idle</p>
+					
+				</div>
+
+				<div class="panel" id="auth-panel" data-reveal>
+					<section id="logged-out">
+						<h2>Start explaining</h2>
+						<div class="field">
+							<label for="display-name">What should we call you?</label>
+							<input id="display-name" type="text" autocomplete="nickname" />
+						</div>
+						<div class="field">
+							<label for="email">Email</label>
+							<input id="email" type="email" autocomplete="email" />
+						</div>
+						<div class="field">
+							<label for="password">Password</label>
+							<input id="password" type="password" autocomplete="current-password" aria-describedby="pw-hint" />
+							<small id="pw-hint">At least 8 characters.</small>
+						</div>
+						<div class="actions">
+							<button id="signup-btn" class="btn btn-primary" type="button">Create account</button>
+							<button id="login-btn" class="btn btn-quiet" type="button">Log in</button>
+						</div>
+					</section>
+
+					<section id="logged-in" hidden>
+						<h2 id="welcome"></h2>
+						<div class="actions">
+							<button id="logout-btn" class="btn btn-quiet" type="button">Log out</button>
+						</div>
+						<a class="btn btn-primary" href="#tutor">Start a session</a><button id="history-btn" class="btn btn-quiet">History</button>
+					</section>
+
+					<p id="message" role="status" aria-live="polite"></p>
+				</div>
+			</div>
+		</section>
+		<dialog id="history"><form method="dialog"><button class="btn btn-quiet">Close</button></form><h2>Session history</h2><div id="past"></div></dialog>
+		<section class="tutor" id="tutor" hidden>
+			<div class="session">
+				<div id="course-deck" class="course-deck">
+				<div id="course-track" class="course-track">
+				<form id="board-card" class="course-card topic-form">
+					<label for="board">Which exam board are you studying with?</label>
+					<select id="board" required></select>
+					<div class="actions"><button class="btn btn-primary">Continue</button></div>
+				</form>
+				<form id="level-card" class="course-card topic-form" hidden>
+					<label for="level">Which level are you studying?</label>
+					<select id="level" required></select>
+					<div class="actions"><button type="button" class="btn btn-quiet" data-back>Back</button><button class="btn btn-primary">Continue</button></div>
+				</form>
+				<form id="subject-card" class="course-card topic-form" hidden>
+					<label for="subject">Which subject are you explaining?</label>
+					<select id="subject" required></select>
+					<div class="actions"><button type="button" class="btn btn-quiet" data-back>Back</button><button class="btn btn-primary">Continue</button></div>
+				</form>
+				<form id="topic-form" class="topic-form" hidden>
+					<label for="topic">What do you want to explain?</label>
+					<div class="topic-row">
+						<input id="topic" required type="text" maxlength="80" placeholder="For example: protein synthesis" />
+						</div>
+					<div class="actions">
+						<button type="button" class="btn btn-quiet" data-back>Back</button>
+						<button class="btn btn-primary" type="submit">Start session</button>
+					</div>
+				</form>
+
+				</div>
+				</div>
+				<div id="chat" tabindex="-1" role="region" aria-labelledby="chat-heading" class="chat" hidden>
+					<header class="chat-head">
+						<div id="live-orb"></div>
+						<div><small id="course-name"></small><h2 id="chat-heading">Your explanation</h2></div>
+						<button id="exit" class="btn btn-quiet">Leave</button>
+					</header>
+					<ol role="log" aria-label="Conversation" id="messages" class="messages" data-lenis-prevent></ol>
+					<div class="composer">
+						<div id="chat-status" role="status"></div>
+						<button id="retry" hidden class="btn btn-quiet">Retry</button>
+						<div id="choices" hidden></div>
+						<form id="reply-form" class="reply-form">
+						<label for="reply" class="sr-only">Your explanation</label>
+						<textarea id="reply" rows="2" maxlength="2000" placeholder="Explain in your own words. Enter to send, Shift+Enter for a new line."></textarea>
+						<div class="actions">
+							<button type="button" id="mic" class="btn btn-quiet">Dictate</button>
+							<button type="button" id="read" class="btn btn-quiet" aria-pressed="false">Read aloud</button>
+							<button id="send-btn" class="btn btn-primary" type="submit">Send</button>
+							<button id="end-btn" class="btn btn-quiet" type="button">End session</button>
+						</div>
+					</form>
+					</div>
+				</div>
+
+				<div id="results" class="results" hidden>
+					<h2 id="review-title">Your session</h2>
+					<p id="result-summary"></p>
+					<h3>Gaps to revisit</h3>
+					<ul id="result-gaps" class="gap-list"></ul>
+					<h3>What you did well</h3>
+					<ul id="result-strengths" class="gap-list strengths"></ul>
+					<p class="note">Grasp can make mistakes. Check these against your notes or textbook.</p>
+					<button id="again" class="btn btn-quiet">Explain again</button>
+					<button id="new-session-btn" class="btn btn-primary" type="button">New session</button>
+				</div>
+
+				<p id="tutor-status" class="status" role="status" aria-live="polite"></p>
+			</div>
+		</section>
+	</main>
+
+	<script type="module" src="app.js"></script>
+	<script type="module" src="site.js"></script>
+	<script type="module" src="tutor.js"></script>
+</body>
+</html>
